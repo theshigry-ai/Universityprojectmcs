@@ -1,12 +1,15 @@
 #include <iostream>
-#include <fstream>
+//#include <fstream>
 #include <iomanip>
-#include <cstring>
+//#include <cstring>
 #include <string>
 #include <ctime>
-#include <cstdlib>
-#include <cstdio>
-using namespace std;
+//#include <cstdlib>
+//#include <cstdio>
+using std::cin;
+using std::cout;
+using std::endl;
+using std::string;
 
 void signup(int);
 void login(int);
@@ -23,6 +26,9 @@ void viewattendance(int);
 void enrollclass(int);
 void upcomingclasses(int);
 void createcourse(int);
+int findStdtIndex(int);
+int findteacherIndex(int);
+
 int totalstudent = 0;
 int totalteacher = 0; // Added missing global variable
 int totaladmin = 2 ;
@@ -32,15 +38,16 @@ struct SubjectRecord {
     string subjectName;
     float marks;
     int key; // Unique key for the subject
-    char attendance; // 'P' for present, 'A' for absent
+    char attendance[30]; // 'P' for present, 'A' for absent
     bool isEnrolled; // Check flag to see if student has joined this subject
+    bool hasmarked;
 };
 
 struct student {
     int id;
     int password;
     string name;
-    SubjectRecord attendance[3]; // Attendance record for the student
+    //SubjectRecord attendance[3]; // Attendance record for the student
     SubjectRecord subjects[3]; // Array to hold up to 3 subjects for each student
 };
 
@@ -50,6 +57,8 @@ struct teacher {
     string name;
     string subject; // Subject taught by the teacher
     int key; // Enrollment key for the subject
+    bool verify;
+    int day=0;
 };
 
 struct admin {
@@ -60,28 +69,30 @@ struct admin {
 
 
 // 2. Instantiate global database arrays using those structures
-student studentdb[10];
+student stddb[10];
 teacher teacherdb[10];
 admin admindb[2]={
     {101,54321,"admin1"},
     {202,12345,"admin"}
-};
+}; 
+student* ptrstd=stddb;
+teacher* ptrteach=teacherdb;
 
 int main() {
     int accounttype;
     do {
-        cout << "--------- Welcome to the University Management System -----" << endl;
-        cout << "1.student" << endl;
-        cout << "2.admin" << endl;
-        cout << "3.teacher" << endl;
-        cout << "4.exit" << endl;
-        cout << "Select your account type" << endl;
-        cin >> accounttype;
+        cout<< "--------- Welcome to the University Management System -----" << endl;
+        cout<< "1.student" << endl;
+        cout<< "2.admin" << endl;
+        cout<< "3.teacher" << endl;
+        cout<< "4.exit" << endl;
+        cout<< "Select your account type" << endl;
+        cin>> accounttype;
         if (accounttype == 4) {
             cout << "exiting the program" << endl;
             return 0;
         }
-    if(accounttype <=4){
+    if(accounttype >= 1 && accounttype <= 3){
         cout << "----------------------------------------------------------------------------" << endl;
         cout<<"--------------------------------------------------------------------------" <<endl;
         cout << "login or create new account" << endl;
@@ -117,21 +128,23 @@ void signup(int accounttype) {
              }
           cout << "details for student profile" << endl;
           cout << "enter student name" << endl;
-          cin >> studentdb[totalstudent].name;
+          cin.ignore();
+          getline(cin,stddb[totalstudent].name);
           cout << "enter student id" << endl;
           int stdid;
           cin >> stdid;
-          // checking the uniqueness of id
+          cin.ignore();
+          // checking the (uniqueness) of id
             for (int i = 0; i <= totalstudent; i++) {
-                 if (studentdb[i].id == stdid) {
+                 if (stddb[i].id == stdid) {
                   cout << "id already exists" << endl;
                   cout << "Choose UNIQUE id" << endl;
                   return;
                   }
               }
-            studentdb[totalstudent].id = stdid;
+            stddb[totalstudent].id = stdid;
             cout << "enter student password(only digits)" << endl;
-            cin >> studentdb[totalstudent].password;
+            cin >> stddb[totalstudent].password;
             stdincrement();
             cout << "student account created successfully" << endl;
     } 
@@ -165,46 +178,32 @@ void signup(int accounttype) {
     //     cout << "admin account created successfully" << endl;
     } 
     else if (accounttype == 3) {
-                 //check for teacher limit reached or nottt
-                 if (totalteacher >= 10) {
-                     cout << "maximum teacher limit reached" << endl;
-                     return;
-                    }
-              cout << "enter teacher name" << endl;
-              cin>> teacherdb[totalteacher].name; // Use getline to read the full name
-              cout << "enter subject name" << endl;
-              cin>> teacherdb[totalteacher].subject; 
-              cout << "enter teacher id" << endl;
-              int tid;
-              cin >> tid;
-              cout << "enter subject key" << endl;
-              // cin >> teacherdb[totalteacher].key;
-              int tempkey;
-              cin >> tempkey;
-              for (int i = 0; i < totalteacher; i++) {
-                     if (teacherdb[i].key == tempkey) {
-                          cout << "key already exists" << endl;
-                          cout << "Choose UNIQUE key" << endl;
-                        return;}
-                      // else {
-                       //teacherdb[totalteacher].key = tempkey;
-                       // }
-                     if (teacherdb[i].id == tid) {
-                         cout << "id already exists" << endl;
-                         return;
-                        }
-                      //else {
-                       //   teacherdb[totalteacher].key = tid;
-                       //  }
-                 }
-    
-          teacherdb[totalteacher].id = tid;
-          teacherdb[totalteacher].key = tempkey;
-        cout << "enter teacher password(only digits)" << endl;
+        if (totalteacher >= 10) {
+            cout << "maximum teacher limit reached" << endl;
+            return;
+        }
+        cout << "enter teacher name" << endl;
+        cin.ignore();
+        getline(cin, teacherdb[totalteacher].name);
+
+        cout << "Enter Teacher Id" << endl;
+        int tid;
+        cin >> tid;
+
+        for (int ib=0; ib < totalteacher; ib++) {
+            if (teacherdb[ib].id == tid) {
+                cout << "id already exists" << endl;
+                return;
+            }
+        }
+
+        teacherdb[totalteacher].id = tid;
+        cout << "enter teacher password (only digits)" << endl;
         cin >> teacherdb[totalteacher].password;
+        cin.ignore();
         teacherincrement();
         cout << "teacher account created successfully" << endl;
-     }
+    }
 }
 
 void login(int accounttype) {
@@ -219,7 +218,7 @@ void login(int accounttype) {
 
         for (int i = 0; i < totalstudent; i++) {
             // Updated condition to pull fields directly from the student structural array
-            if (studentdb[i].id == id && studentdb[i].password == password) {
+            if (stddb[i].id == id && stddb[i].password == password) {
                 cout << "student account login successfully" << endl;
                 stddashboard(i); // Pass the index of the student in the array
                 return; // Break execution after finding a match
@@ -291,9 +290,13 @@ void teacherincrement() {
 // }
 
 void stddashboard(int id) {
-    cout << "welcomeback to dashboard " << studentdb[id].name << endl; // Updated to reference structural data array
+    int stdindex;
+   stdindex = findStdtIndex(id);
+    cout << "welcomeback to dashboard " << stddb[id].name << endl; // Updated to reference structural data array
+    
     int choice;
     do {
+        
         cout <<"1.view profile" << endl;
         cout <<"2.view marks" << endl;
         cout<<"3.view attendance" << endl;
@@ -303,30 +306,30 @@ void stddashboard(int id) {
         cin >> choice;
         if(choice == 1)
         {
-            cout << "Student ID: " << studentdb[id].id << endl;
-            cout << "Student Name: " << studentdb[id].name << endl;
+            cout << "Student ID: " << stddb[stdindex].id << endl;
+            cout << "Student Name: " << stddb[stdindex].name << endl;
             cout << "Enrolled Subjects: " << endl;
             for (int i = 0; i < 3; i++) {
-                if (studentdb[id].subjects[i].isEnrolled) {
-                    cout << "Subject: " << studentdb[id].subjects[i].subjectName ;
-                        //<< ", Marks: " << studentdb[id].subjects[i].marks
-                         //<< ", Attendance: " << studentdb[id].subjects[i].attendance << endl;
+                if (stddb[stdindex].subjects[i].isEnrolled) {
+                    cout << "Subject: " << stddb[stdindex].subjects[i].subjectName ;
+                        //<< ", Marks: " << stddb[id].subjects[i].marks
+                         //<< ", Attendance: " << stddb[id].subjects[i].attendance << endl;
                 }
             }
         }
         else if(choice == 2)
         {
             cout << "Marks view" << endl;
-            viewmarks(id);
+            viewmarks(stdindex);
         }
         else if(choice == 3)
         {
             cout << "Attendance functionality is not implemented yet." << endl;
-            viewattendance(id);
+            viewattendance(stdindex);
         }
         else if(choice == 4)
         {
-            enrollclass(id);
+            enrollclass(stdindex);
         }
         else if(choice == 5)
         {
@@ -335,8 +338,10 @@ void stddashboard(int id) {
     } while (choice != 6);
 }
 //teacher dashboard and admin dashboard functions can be implemented similarly, referencing the appropriate structural data arrays for teachers and admins.
-void teacherdashboard(int id) {
-    cout << "welcomeback to dashboard " << teacherdb[id].name << endl; // Updated to reference structural data array
+void teacherdashboard(int tindex) {
+    //int tindex;
+    //tindex //= findteacherIndex(id);
+    cout << "welcomeback to dashboard " << teacherdb[tindex].name << endl; // Updated to reference structural data array
     int choice;
     do {
         cout << "1.view profile" << endl;
@@ -348,29 +353,29 @@ void teacherdashboard(int id) {
         cin >> choice;
         if(choice == 1)
         {
-            cout << "Teacher ID: " << teacherdb[id].id << endl;
-            cout << "Teacher Name: " << teacherdb[id].name << endl;
-            cout << "Subject: " << teacherdb[id].subject << endl;
+            cout << "Teacher ID : " << teacherdb[tindex].id << endl;
+            cout << "Teacher Name : " << teacherdb[tindex].name << endl;
+            cout << "Course/Subject: " << teacherdb[tindex].subject << endl;
         }
         else if(choice == 2)
         {
             cout << "create a new course" << endl;
-            createcourse(id);
+            createcourse(tindex);
         }
         else if(choice == 3)
         {
             cout << "upcoming classes  " << endl;
-            upcomingclasses(id);
+            upcomingclasses(tindex);
         }
         else if(choice == 4)
         {
             cout << "submit attendance" << endl;
-            uploadattendance(id);
+            uploadattendance(tindex);
         }
         else if(choice == 5)
         {
             cout << "upload marks" << endl;
-            uploadmarks(id);
+            uploadmarks(tindex);
         }
         else if(choice == 6)
         {
@@ -396,7 +401,7 @@ void admindashboard(int id) {
              cout << "No student data available." << endl;
          } 
          else {
-            student* ptr1=studentdb;
+            student* ptr1=stddb;
                 cout <<"S.NO" <<"\t" << "Student ID " <<"\t"  << " Name " <<"\t" <<"password" << endl;
                 for (int i = 0; i < totalstudent; i++) {
                     student* currentstd=ptr1+i;
@@ -435,7 +440,7 @@ void admindashboard(int id) {
      else if(choice == 2)
         {
             cout << "View teacher data functionality is not implemented yet." << endl;
-           // if(totalteacher==0)
+         // if(totalteacher==)
         }
         else if(choice == 3)
         {
@@ -445,60 +450,111 @@ void admindashboard(int id) {
 }
 
 // Function to upload marks for a specific subject by a teacher
-void uploadmarks(int id) {
-    cout << "enter subject key to upload marks for:" << endl;
+void uploadmarks(int c) {
+    if (!teacherdb[c].verify) {
+        cout << "Please create a course first." << endl;
+        return;
+    }
+
+    cout << "Upload student marks" << endl;
+    cout << "Enter key for your subject: ";
     int key;
     cin >> key;
-    if(key==teacherdb[id].key){
-    cout << "credentials verified: you can now upload marks" << endl;
-     //check trough each student 
-       for(int i=0;i<totalstudent;i++){
-               for(int j=0;j<3;j++){
-                      if(studentdb[i].subjects[j].key==key){
-                          cout<<"enter marks for student "<<studentdb[i].name<<endl;
-                          cin>>studentdb[i].subjects[j].marks;
-                          cout<<"marks uploaded successfully"<<endl;
-                        }
-                      }   
-         }
-      }
-}
-// Function to upload attendance for a specific subject by a teacher
-void uploadattendance(int id) {
-    cout << "enter subject key to upload attendance for:" << endl;
-    int key;
-    cin >> key;
-    for(int i=0;i<totalteacher;i++){
-       if(id==teacherdb[i].id){
-        if(key==teacherdb[i].key){
-         cout << "credentials verified: you can now upload attendance" << endl;
-           //check trough each student 
-           for(int k=0;k<totalstudent;k++){
-               for(int j=0;j<3;j++){
-                  if(studentdb[k].subjects[j].key==key){
-                          cout<<"enter attendance for student "<<studentdb[k].name<<endl;
-                          cout<<"P for present and A for absent"<<endl;
-                          char attendance;
-                          cin >> attendance;
-                          if(attendance == 'P' || attendance == 'A') {
-                              studentdb[k].subjects[j].attendance = attendance;
-                              cout << "attendance uploaded successfully" << endl;
-                             } else {
-                                 cout << "Invalid input. Please enter 'P' for present or 'A' for absent." << endl;
-                               }
-                        }
-               }
-           }
-         } else {
-             cout << "invalid subject key" << endl;
+
+    if (key == teacherdb[c].key) {
+        cout << "Credentials verified: you can now upload marks" << endl;
+
+        if (totalstudent == 0) {
+            cout << "No students registered in the system yet." << endl;
+            return;
+        }
+
+        bool found = false;
+        for (int i = 0; i < totalstudent; i++) {
+            for (int j = 0; j < 3; j++) {
+                if ((ptrstd + i)->subjects[j].isEnrolled && (ptrstd + i)->subjects[j].key == key) {
+                    cout << "Enter marks for student " << (ptrstd + i)->name << ": ";
+                    cin >> (ptrstd + i)->subjects[j].marks;
+                    (ptrstd + i)->subjects[j].hasmarked = true;
+                    cout << "Marks uploaded successfully." << endl;
+                    found = true;
+                }
             }
         }
+
+        if (!found) {
+            cout << "None of the students have enrolled in this course yet." << endl;
+        }
+    } else {
+        cout << "Wrong subject key, or trying to edit another teacher's subject marks." << endl;
+    }
+}
+// Function to upload attendance for a specific subject by a teacher
+void uploadattendance(int ind) { // Note: 'id' here is the teacher's array index
+    cout << "Please Verify that this Course is Created By You\nEnter key you created for your subject:" << endl;
+    int key;
+    cin >> key;
+
+    // Directly check the logged-in teacher at index 'id' (no outer loop needed)
+    if (key == (ptrteach + ind)->key) {
+        cout << "Credentials verified: you can now upload attendance" << endl;
+
+        int day = (ptrteach + ind)->day;
+        if (day >= 30) {
+            cout << "Attendance limit reached (maximum 30 days)." << endl;
+            return;
+        }
+
+        // Check through each student
+        for (int k = 0; k < totalstudent; k++) {
+            for (int j = 0; j < 3; j++) {
+                if (stddb[k].subjects[j].key == key) {
+                    char attend;
+                    do {
+                        cout << "Enter attendance for student " << stddb[k].name << " (Day " << (day + 1) << "):" << endl;
+                        cout << "P for present and A for absent: ";
+                        cin >> attend;
+
+                        if (attend == 'P' || attend == 'A') {
+                            (ptrstd + k)->subjects[j].attendance[day] = attend;
+                            cout << "Attendance uploaded successfully" << endl;
+                        } else {
+                            cout << "Invalid input. Please enter 'P' for present or 'A' for absent." << endl;
+                        }
+                    } while (attend != 'P' && attend != 'A'); // Must be && (AND), not || (OR)
+                }
+            }
+        }
+
+        // Move to the next day after all enrolled students are marked
+        (ptrteach + ind)->day++;
+    } else {
+        cout << "Invalid subject key" << endl;
     }
 }
 
 // Function to view marks for a specific subject by a student
-void viewmarks(int ) {
-    cout << "View marks functionality is not implemented yet." << endl;
+void viewmarks(int index ) {
+    cout << "---------MARK Function----------" << endl;
+    cout<<"Enrolled sub \t MArks"<<endl;
+      for (int j = 0; j < 3; j++) {
+                if (stddb[index].subjects[j].isEnrolled == true) {
+                    cout<<(ptrstd+index)->subjects[j].subjectName <<" \t\t ";
+                   if(stddb[index].subjects[j].hasmarked==true){
+                    cout<<(ptrstd+index)->subjects[j].marks;
+                }else{
+                    cout<<"none";
+                }
+                cout<<endl;
+                       //stddb[index].subjects[j].subjectName = teacherdb[i].subject;
+                      //stddb[index].subjects[j].key = teacherdb[i].key;
+                       //stddb[index].subjects[j].isEnrolled = true;
+                       //cout << "Enrollment successful in " << teacherdb[i].subject << endl;
+                       //return;
+                    }
+            }
+
+
 }
 
 //function to view attendance for a specific subject by a student
@@ -506,35 +562,39 @@ void viewattendance(int ) {
     cout << "View attendance functionality is not implemented yet." << endl;
 }
 // Function to enroll a student in a class
-void enrollclass(int id) {
-    cout << "dear student, you can enroll in a class at any time." << endl;
+void enrollclass(int idx) {
+    cout << "dear "<<(ptrstd+idx)->name << ", you can enroll in a class at any time." << endl;
 
     // Display available classes with their subjects and keys
     for (int i = 0; i < totalteacher; i++) {
-        cout << "Teacher Name: " << teacherdb[i].name
+        cout<<(i+1) << " Teacher Name: " << teacherdb[i].name
              << ", Subject: " << teacherdb[i].subject << endl;
     }
-
     if (totalteacher == 0) {
         cout << "No courses available for enrollment Right NOw." << endl;
         cout<<"Please check back later."<<endl;
         return;
     }
-
+    
     cout << "Enter the subject key of the class you want to enroll in: ";
     int key;
     cin >> key;
-
     for (int i = 0; i < totalteacher; i++) {
         if (teacherdb[i].key == key) {
             cout << "key matched with  " << teacherdb[i].subject
-                 << " taught by " << teacherdb[i].name << endl;
+            << " taught by " << teacherdb[i].name << endl;
+            for (int j = 0; j < 3; j++) {
+              if (stddb[idx].subjects[j].isEnrolled && stddb[idx].subjects[j].key == key) {
+               cout << "You are already enrolled in this subject!" << endl;
+                     return;
+                   }  
+                }
 
             for (int j = 0; j < 3; j++) {
-                if (studentdb[id].subjects[j].isEnrolled == false) {
-                       studentdb[id].subjects[j].subjectName = teacherdb[i].subject;
-                       studentdb[id].subjects[j].key = teacherdb[i].key;
-                       studentdb[id].subjects[j].isEnrolled = true;
+                if (stddb[idx].subjects[j].isEnrolled == false) {
+                    stddb[idx].subjects[j].subjectName = teacherdb[i].subject; 
+                       stddb[idx].subjects[j].key = teacherdb[i].key;
+                       stddb[idx].subjects[j].isEnrolled = true;
                        cout << "Enrollment successful in " << teacherdb[i].subject << endl;
                        return;
                     }
@@ -543,10 +603,12 @@ void enrollclass(int id) {
             cout << "Error: Maximum slots reached" << endl;
             return;
         }
-        else {
-            cout << "key not matched with " << teacherdb[i].subject << endl;
-          }
+        else{
+            cout<<"key not match with "<<(ptrteach+i)->subject<<endl;
+            cout<<"matching under processing"<<endl;
+        }
     }
+
 
 }
 
@@ -556,6 +618,40 @@ void upcomingclasses(int id) {
     cout << "Upcoming classes functionality is not implemented yet." << endl;
 }
 //function to create new coursess
-void createcourse(int teacherid) {
+void createcourse(int indax) {
     cout << "respectful teacher, you can create a new course here." << endl;
+    cout<<"one teacher can only create one course:"<<endl;
+    if(((ptrteach+indax)->verify)){
+        cout<<"you already created a course "<<endl;
+        return;
+        }
+        else{
+    cout<<"Enter Subject name:"<<endl;
+    cin.ignore();
+    getline(cin,(ptrteach+indax)->subject);
+
+    cout<<"Create Course Enroll Key:"<<endl;
+    cin>>(ptrteach+indax)->key;
+    cin.ignore();
+    cout<<"Course Create Successfully;"<<endl;
+    (ptrteach+indax)->verify=true ;
+    return;
+}
+}
+int findStdtIndex(int targetId) {
+    for (int i = 0; i < totalstudent; i++) {
+        if ((ptrstd + i)->id == targetId) {
+            return i; // Found! Sends back the exact array index (0, 1, 2...)
+        }
+    }
+    return -1; // Not found (always check for -1 before using the index)
+}
+
+int findteacherIndex(int a){
+    for (int i = 0; i < totalteacher; i++) {
+        if ((ptrteach + i)->id == a) {
+            return i; // Found! Sends back the exact array index (0, 1, 2...)
+        }
+    }
+    return -1; // Not found (always check for -1 before using the index)
 }
