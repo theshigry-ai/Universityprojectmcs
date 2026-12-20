@@ -2,3 +2,7 @@ main
 temp
 *.exe
 *.out
+main
+temp
+*.exe
+*.out
